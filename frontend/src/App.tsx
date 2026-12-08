@@ -8,6 +8,7 @@ import { LearnerLayout } from './layouts/LearnerLayout';
 import { ExpertLayout } from './layouts/ExpertLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 import { PhasePlaceholder } from './pages/PhasePlaceholder';
+import { CareerQuizPage } from './pages/CareerQuizPage';
 
 function RoleRedirector() {
   const { role } = useRole();
@@ -39,7 +40,7 @@ function AppRoutes() {
           }
         >
           <Route index element={<PhasePlaceholder titleKey="navHome" roleLabelKey="roleLearner" showNumbersDemo />} />
-          <Route path="quiz" element={<PhasePlaceholder titleKey="navQuiz" roleLabelKey="roleLearner" />} />
+          <Route path="quiz" element={<CareerQuizPage />} />
           <Route path="path" element={<PhasePlaceholder titleKey="navPath" roleLabelKey="roleLearner" />} />
           <Route path="barriers" element={<PhasePlaceholder titleKey="navBarriers" roleLabelKey="roleLearner" />} />
           <Route path="gps" element={<PhasePlaceholder titleKey="navGps" roleLabelKey="roleLearner" />} />
