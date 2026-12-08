@@ -1,0 +1,134 @@
+/* Career Poth Design Tokens — Light, Dark, and High-Contrast */
+:root {
+  --bg-page: #fafbf7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eff4f1;
+  --bg-elevated: #ffffff;
+
+  --ink-primary: #13231e;
+  --ink-secondary: #3e544c;
+  --ink-muted: #586f67;
+
+  --brand-primary: #0d7a5f;
+  --brand-primary-dark: #085945;
+  --brand-primary-soft: #dff4ed;
+  --brand-on-primary: #ffffff;
+
+  --accent-sun: #f4b400;
+  --accent-sun-dark: #c48f00;
+  --accent-sun-soft: #fff6d6;
+  --accent-on-sun: #1a1500;
+
+  --danger-coral: #d94e41;
+  --danger-coral-dark: #a93227;
+  --danger-coral-soft: #fdeae8;
+
+  --border-subtle: #d6e2dc;
+  --border-strong: #b4c8be;
+  --focus-ring: #0d7a5f;
+
+  --radius-card: 20px;
+  --radius-btn: 14px;
+  --radius-pill: 9999px;
+
+  --font-bn: 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --font-en: 'Plus Jakarta Sans', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+  --text-scale: 1;
+}
+
+[data-theme='dark'] {
+  --bg-page: #0f1a17;
+  --bg-surface: #162621;
+  --bg-subtle: #1d312b;
+  --bg-elevated: #1e332c;
+
+  --ink-primary: #f1f7f4;
+  --ink-secondary: #c2d6ce;
+  --ink-muted: #98b3a8;
+
+  --brand-primary: #25b88f;
+  --brand-primary-dark: #168767;
+  --brand-primary-soft: #123b2f;
+  --brand-on-primary: #062119;
+
+  --accent-sun: #fbbf24;
+  --accent-sun-dark: #d99b06;
+  --accent-sun-soft: #362a09;
+  --accent-on-sun: #1a1400;
+
+  --danger-coral: #fb7185;
+  --danger-coral-dark: #be123c;
+  --danger-coral-soft: #3d141b;
+
+  --border-subtle: #284239;
+  --border-strong: #395c50;
+  --focus-ring: #25b88f;
+}
+
+[data-contrast='high'] {
+  --bg-page: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f2f2f2;
+  --bg-elevated: #ffffff;
+
+  --ink-primary: #000000;
+  --ink-secondary: #000000;
+  --ink-muted: #1a1a1a;
+
+  --brand-primary: #004d3b;
+  --brand-primary-dark: #002e23;
+  --brand-primary-soft: #d9f2eb;
+  --brand-on-primary: #ffffff;
+
+  --accent-sun: #ffd500;
+  --accent-sun-dark: #8c7000;
+  --accent-sun-soft: #fff4b8;
+  --accent-on-sun: #000000;
+
+  --danger-coral: #a80000;
+  --danger-coral-dark: #6e0000;
+  --danger-coral-soft: #ffd6d6;
+
+  --border-subtle: #000000;
+  --border-strong: #000000;
+  --focus-ring: #000000;
+}
+
+[data-theme='dark'][data-contrast='high'] {
+  --bg-page: #000000;
+  --bg-surface: #000000;
+  --bg-subtle: #141414;
+  --bg-elevated: #000000;
+
+  --ink-primary: #ffffff;
+  --ink-secondary: #ffffff;
+  --ink-muted: #e5e5e5;
+
+  --brand-primary: #34f5c5;
+  --brand-primary-dark: #00b88d;
+  --brand-primary-soft: #00382a;
+  --brand-on-primary: #000000;
+
+  --accent-sun: #ffe600;
+  --accent-sun-dark: #b3a100;
+  --accent-sun-soft: #332e00;
+  --accent-on-sun: #000000;
+
+  --danger-coral: #ff6b6b;
+  --danger-coral-dark: #cc2929;
+  --danger-coral-soft: #3d0000;
+
+  --border-subtle: #ffffff;
+  --border-strong: #ffffff;
+  --focus-ring: #ffe600;
+}
+
+[data-text-size='0'] {
+  --text-scale: 1;
+}
+[data-text-size='1'] {
+  --text-scale: 1.125;
+}
+[data-text-size='2'] {
+  --text-scale: 1.25;
+}
