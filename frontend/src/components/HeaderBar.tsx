@@ -7,7 +7,7 @@ import { LogoFull } from './Logo';
 export function HeaderBar({ badgeText }: { badgeText?: string }) {
   const { lang, setLang, t } = useI18n();
   const { theme, contrast, textSize, toggleTheme, toggleContrast, stepTextSize } = useTheme();
-  const { role, setPreviewRole } = useRole();
+  const { role, user, setPreviewRole, logout } = useRole();
 
   return (
     <header
@@ -103,26 +103,37 @@ export function HeaderBar({ badgeText }: { badgeText?: string }) {
             <Contrast size={18} aria-hidden="true" />
           </button>
 
-          {/* Phase 1 role preview switcher (removed in Phase 2 when Supabase Auth drives role) */}
-          <label htmlFor="role-preview" className="sr-only">
-            {t('switchRolePreview')}
-          </label>
-          <select
-            id="role-preview"
-            value={role}
-            onChange={(e) => setPreviewRole(e.target.value as AppRole)}
-            aria-label={t('switchRolePreview')}
-            className="min-h-[44px] px-2 rounded-xl border-2 text-xs font-bold cursor-pointer"
-            style={{
-              backgroundColor: 'var(--accent-sun-soft)',
-              borderColor: 'var(--accent-sun-dark)',
-              color: 'var(--accent-on-sun)',
-            }}
-          >
-            <option value="user">{t('roleLearner')}</option>
-            <option value="expert">{t('roleExpert')}</option>
-            <option value="admin">{t('roleAdmin')}</option>
-          </select>
+          {!user ? (
+            <>
+              <label htmlFor="role-preview" className="sr-only">
+                {t('switchRolePreview')}
+              </label>
+              <select
+                id="role-preview"
+                value={role}
+                onChange={(e) => setPreviewRole(e.target.value as AppRole)}
+                aria-label={t('switchRolePreview')}
+                className="min-h-[44px] px-2 rounded-xl border-2 text-xs font-bold cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--accent-sun-soft)',
+                  borderColor: 'var(--accent-sun-dark)',
+                  color: 'var(--accent-on-sun)',
+                }}
+              >
+                <option value="user">{t('roleLearner')}</option>
+                <option value="expert">{t('roleExpert')}</option>
+                <option value="admin">{t('roleAdmin')}</option>
+              </select>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => logout(false)}
+              className="cp-btn cp-btn-ghost px-3 text-xs"
+            >
+              {user.display_name || user.email}
+            </button>
+          )}
         </div>
       </div>
     </header>
