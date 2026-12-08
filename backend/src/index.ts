@@ -3,6 +3,11 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import authRoutes from './routes/auth.js';
+import mentorRoutes from './routes/mentor.js';
+import expertRoutes from './routes/expert.js';
+import adminRoutes from './routes/admin.js';
+import accountRoutes from './routes/account.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
@@ -73,8 +78,16 @@ app.get('/api/public-config', (_req, res) => {
   });
 });
 
-app.listen(port, () => {
-  console.log(`Career Poth backend listening on http://localhost:${port}`);
-});
+app.use('/api/auth', authRoutes);
+app.use('/api/mentor', mentorRoutes);
+app.use('/api/expert', expertRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/account', accountRoutes);
+
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(port, () => {
+    console.log(`Career Poth backend listening on http://localhost:${port}`);
+  });
+}
 
 export default app;
