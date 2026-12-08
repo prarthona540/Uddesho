@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+.vite/
+
+# Environment variables (never commit real secrets)
+.env
+.env.local
+.env.*.local
+frontend/.env
+backend/.env
+
+# Test & coverage outputs
+coverage/
+playwright-report/
+test-results/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
