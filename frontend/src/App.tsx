@@ -11,6 +11,7 @@ import { PhasePlaceholder } from './pages/PhasePlaceholder';
 import { CareerQuizPage } from './pages/CareerQuizPage';
 import { CareerDashboardPage } from './pages/CareerDashboardPage';
 import { CareerRoadmapPage } from './pages/CareerRoadmapPage';
+import { BarriersPlaybookPage } from './pages/BarriersPlaybookPage';
 
 function RoleRedirector() {
   const { role } = useRole();
@@ -44,7 +45,7 @@ function AppRoutes() {
           <Route index element={<CareerDashboardPage />} />
           <Route path="quiz" element={<CareerQuizPage />} />
           <Route path="path" element={<CareerRoadmapPage />} />
-          <Route path="barriers" element={<PhasePlaceholder titleKey="navBarriers" roleLabelKey="roleLearner" />} />
+          <Route path="barriers" element={<BarriersPlaybookPage />} />
           <Route path="gps" element={<PhasePlaceholder titleKey="navGps" roleLabelKey="roleLearner" />} />
           <Route path="passport" element={<PhasePlaceholder titleKey="navPassport" roleLabelKey="roleLearner" />} />
           <Route path="projects" element={<PhasePlaceholder titleKey="navProjects" roleLabelKey="roleLearner" />} />
