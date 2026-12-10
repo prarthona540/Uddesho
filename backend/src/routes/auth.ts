@@ -31,9 +31,72 @@ const signupSchema = z.object({
   preferredLang: z.enum(['bn', 'en']).optional(),
 });
 
-const loginSchema = z.object({
+export const loginSchema = z.object({
   email: z.string().email().max(254),
   password: z.string().min(1).max(128),
+});
+
+const REFRESH_COOKIE = 'uddesho_refresh_token';
+const REFRESH_COOKIE_PATH = '/api/auth';
+
+function setRefreshCookie(res: import('express').Response, token: string) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.append(
+    'Set-Cookie',
+    `${REFRESH_COOKIE}=${encodeURIComponent(token)}; HttpOnly; Path=${REFRESH_COOKIE_PATH}; SameSite=Strict${secure}`,
+  );
+}
+
+function clearRefreshCookie(res: import('express').Response) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.append(
+    'Set-Cookie',
+    `${REFRESH_COOKIE}=; HttpOnly; Path=${REFRESH_COOKIE_PATH}; SameSite=Strict; Max-Age=0${secure}`,
+  );
+}
+
+function getRefreshCookie(cookieHeader = ''): string | null {
+  for (const cookie of cookieHeader.split(';')) {
+    const [name, ...valueParts] = cookie.trim().split('=');
+    if (name !== REFRESH_COOKIE) continue;
+    try {
+      return decodeURIComponent(valueParts.join('=')) || null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+router.post('/refresh', authLimiter, async (req, res) => {
+  if (!supabaseAnon) {
+    res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Supabase is not configured' } });
+    return;
+  }
+  const refreshToken = getRefreshCookie(req.headers.cookie);
+  if (!refreshToken) {
+    clearRefreshCookie(res);
+    res.status(401).json({ error: { code: 'SESSION_EXPIRED', message: 'Session expired. Sign in again.' } });
+    return;
+  }
+
+  try {
+    const { data, error } = await supabaseAnon.auth.refreshSession({ refresh_token: refreshToken });
+    if (error || !data.session) {
+      clearRefreshCookie(res);
+      res.status(401).json({ error: { code: 'SESSION_EXPIRED', message: 'Session expired. Sign in again.' } });
+      return;
+    }
+    setRefreshCookie(res, data.session.refresh_token);
+    res.json({
+      session: {
+        accessToken: data.session.access_token,
+        expiresAt: data.session.expires_at,
+      },
+    });
+  } catch {
+    res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Authentication service unavailable' } });
+  }
 });
 
 router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res) => {
@@ -56,6 +119,8 @@ router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res)
     return;
   }
 
+  if (data.session?.refresh_token) setRefreshCookie(res, data.session.refresh_token);
+
   if (ageBand || preferredLang || displayName) {
     await supabaseAdmin
       .from('profiles')
@@ -71,7 +136,7 @@ router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res)
     user: { id: data.user.id, email: data.user.email },
     emailVerificationRequired: !data.session,
     session: data.session
-      ? { accessToken: data.session.access_token, refreshToken: data.session.refresh_token }
+      ? { accessToken: data.session.access_token, expiresAt: data.session.expires_at }
       : null,
   });
 });
@@ -90,19 +155,33 @@ router.post('/login', authLimiter, validateBody(loginSchema), async (req, res) =
     return;
   }
 
-  const { data: profile } = await supabaseAdmin
-    .from('profiles')
-    .select('role, expert_status, age_band, preferred_lang, display_name')
-    .eq('id', data.user.id)
-    .single();
+  let profile;
+  try {
+    const result = await supabaseAdmin
+      .from('profiles')
+      .select('role, expert_status, age_band, preferred_lang, display_name')
+      .eq('id', data.user.id)
+      .single();
+    profile = result.data;
+    if (result.error || !profile) {
+      await supabaseAdmin.auth.admin.signOut(data.session.access_token, 'local');
+      res.status(403).json({ error: { code: 'PROFILE_MISSING', message: 'User profile could not be loaded' } });
+      return;
+    }
+  } catch {
+    await supabaseAdmin.auth.admin.signOut(data.session.access_token, 'local');
+    res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Could not load account profile' } });
+    return;
+  }
+
+  setRefreshCookie(res, data.session.refresh_token);
 
   res.json({
     session: {
       accessToken: data.session.access_token,
-      refreshToken: data.session.refresh_token,
       expiresAt: data.session.expires_at,
     },
-    profile: profile || { role: 'user', expert_status: 'none' },
+    profile,
   });
 });
 
@@ -112,8 +191,33 @@ router.post('/logout-all', requireAuth, async (req, res) => {
     return;
   }
 
-  await supabaseAdmin.auth.admin.signOut(req.user.accessToken, 'global');
+  const { error } = await supabaseAdmin.auth.admin.signOut(req.user.accessToken, 'global');
+  clearRefreshCookie(res);
+  if (error) {
+    res.status(500).json({ error: { code: 'LOGOUT_FAILED', message: 'Could not sign out all sessions' } });
+    return;
+  }
   res.json({ ok: true });
+});
+
+router.post('/logout', requireAuth, async (req, res) => {
+  if (!supabaseAdmin || !req.user) {
+    clearRefreshCookie(res);
+    res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Supabase is not configured' } });
+    return;
+  }
+  try {
+    const { error } = await supabaseAdmin.auth.admin.signOut(req.user.accessToken, 'local');
+    clearRefreshCookie(res);
+    if (error) {
+      res.status(500).json({ error: { code: 'LOGOUT_FAILED', message: 'Could not sign out' } });
+      return;
+    }
+    res.json({ ok: true });
+  } catch {
+    clearRefreshCookie(res);
+    res.status(500).json({ error: { code: 'LOGOUT_FAILED', message: 'Could not sign out' } });
+  }
 });
 
 router.get('/me', requireAuth, (req, res) => {

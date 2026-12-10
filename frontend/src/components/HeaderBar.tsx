@@ -1,13 +1,14 @@
-import { Contrast, Moon, Sun } from 'lucide-react';
+import { Contrast, LogOut, Moon, Sun } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/useI18n';
 import { useTheme } from '../contexts/ThemeContext';
-import { useRole, type AppRole } from '../contexts/RoleContext';
+import { useRole } from '../contexts/RoleContext';
 import { LogoFull } from './Logo';
 
 export function HeaderBar({ badgeText }: { badgeText?: string }) {
   const { lang, setLang, t } = useI18n();
   const { theme, contrast, textSize, toggleTheme, toggleContrast, stepTextSize } = useTheme();
-  const { role, user, setPreviewRole, logout } = useRole();
+  const { user, logout } = useRole();
 
   return (
     <header
@@ -104,35 +105,16 @@ export function HeaderBar({ badgeText }: { badgeText?: string }) {
           </button>
 
           {!user ? (
-            <>
-              <label htmlFor="role-preview" className="sr-only">
-                {t('switchRolePreview')}
-              </label>
-              <select
-                id="role-preview"
-                value={role}
-                onChange={(e) => setPreviewRole(e.target.value as AppRole)}
-                aria-label={t('switchRolePreview')}
-                className="min-h-[44px] px-2 rounded-xl border-2 text-xs font-bold cursor-pointer"
-                style={{
-                  backgroundColor: 'var(--accent-sun-soft)',
-                  borderColor: 'var(--accent-sun-dark)',
-                  color: 'var(--accent-on-sun)',
-                }}
-              >
-                <option value="user">{t('roleLearner')}</option>
-                <option value="expert">{t('roleExpert')}</option>
-                <option value="admin">{t('roleAdmin')}</option>
-              </select>
-            </>
+            <Link to="/sign-in" className="cp-btn cp-btn-primary min-h-11">{t('signInAction')}</Link>
           ) : (
-            <button
-              type="button"
-              onClick={() => logout(false)}
-              className="cp-btn cp-btn-ghost px-3 text-xs"
-            >
-              {user.display_name || user.email}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <span className="hidden max-w-36 truncate px-2 text-xs font-semibold sm:inline" title={user.display_name || user.email}>
+                {user.display_name || user.email}
+              </span>
+              <button type="button" onClick={() => { void logout(false); }} className="cp-btn cp-btn-ghost min-h-11 px-3 text-xs" aria-label={t('signOut')}>
+                <LogOut size={16} aria-hidden="true" /> {t('signOut')}
+              </button>
+            </div>
           )}
         </div>
       </div>

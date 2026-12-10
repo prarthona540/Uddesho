@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { Suspense, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { I18nProvider } from './i18n/useI18n';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { RoleGuard, RoleProvider, useRole } from './contexts/RoleContext';
@@ -12,26 +12,24 @@ import { CareerQuizPage } from './pages/CareerQuizPage';
 import { CareerDashboardPage } from './pages/CareerDashboardPage';
 import { CareerRoadmapPage } from './pages/CareerRoadmapPage';
 import { BarriersPlaybookPage } from './pages/BarriersPlaybookPage';
+import { SignInPage } from './pages/SignInPage';
+import { getRoleLandingPath } from './lib/auth';
+import { useI18n } from './i18n/useI18n';
 
-function RoleRedirector() {
-  const { role } = useRole();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (role === 'expert') navigate('/expert', { replace: true });
-    else if (role === 'admin') navigate('/admin', { replace: true });
-    else navigate('/app', { replace: true });
-  }, [role, navigate]);
-
-  return null;
+function RoleLandingRedirect() {
+  const { user, authLoading } = useRole();
+  const { t } = useI18n();
+  if (authLoading) return <main className="cp-card mx-auto mt-8 max-w-xl p-6 text-center" aria-live="polite" aria-busy="true">{t('authCheckingSession')}</main>;
+  if (!user) return <Navigate to="/sign-in" state={{ from: '/app' }} replace />;
+  return <Navigate to={getRoleLandingPath(user.role)} replace />;
 }
 
 function AppRoutes() {
   return (
     <Suspense fallback={<div className="p-6 text-center font-bold">...</div>}>
-      <RoleRedirector />
       <Routes>
-        <Route path="/" element={<Navigate to="/app" replace />} />
+        <Route path="/" element={<RoleLandingRedirect />} />
+        <Route path="/sign-in" element={<SignInPage />} />
 
         {/* User (Learner) interface */}
         <Route
