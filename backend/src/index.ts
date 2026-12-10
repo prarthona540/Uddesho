@@ -9,6 +9,8 @@ import expertRoutes from './routes/expert.js';
 import adminRoutes from './routes/admin.js';
 import accountRoutes from './routes/account.js';
 import dashboardRoutes from './routes/dashboard.js';
+import roadmapRoutes from './routes/roadmap.js';
+import barriersRoutes from './routes/barriers.js';
 
 const app = express();
 const port = Number(process.env.PORT) || 4000;
@@ -85,6 +87,8 @@ app.use('/api/expert', expertRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/roadmap', roadmapRoutes);
+app.use('/api/barriers', barriersRoutes);
 
 if (process.env.NODE_ENV !== 'test') {
   app.listen(port, () => {
