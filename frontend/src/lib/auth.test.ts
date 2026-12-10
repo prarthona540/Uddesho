@@ -15,6 +15,7 @@ describe('sign-in validation and routing', () => {
       ok: true, user: { role: 'user' },
     });
     expect(login).toHaveBeenCalledWith('learner@example.com', 'secret');
+    expect(login).toHaveBeenCalledTimes(1);
 
     const invalidLogin = vi.fn();
     await expect(submitSignIn('', '', invalidLogin)).resolves.toEqual({ validationError: 'email-required' });

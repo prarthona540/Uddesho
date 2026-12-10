@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { supabaseAdmin, supabaseAnon } from '../lib/supabase.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -7,7 +8,30 @@ import { validateBody } from '../middleware/validate.js';
 
 const router = Router();
 
-const authLimiter = rateLimit({
+// Guard broad IP-level abuse while allowing multiple learners behind one school or home NAT.
+const loginIpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'AUTH_RATE_LIMITED', message: 'Too many authentication attempts. Try again later.' } },
+});
+
+// Refreshes and other accounts must not consume this learner's credential-attempt budget.
+// Hash the normalized email so the in-memory limiter key does not retain raw account identifiers.
+const loginAccountLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    return createHash('sha256').update(email).digest('hex');
+  },
+  message: { error: { code: 'AUTH_RATE_LIMITED', message: 'Too many authentication attempts. Try again later.' } },
+});
+
+const signupLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
   standardHeaders: true,
@@ -35,6 +59,14 @@ export const loginSchema = z.object({
   email: z.string().email().max(254),
   password: z.string().min(1).max(128),
 });
+
+export function isProviderRateLimitError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const details = error as { status?: unknown; code?: unknown; message?: unknown };
+  return details.status === 429
+    || details.code === 'over_request_rate_limit'
+    || (typeof details.message === 'string' && /rate.?limit|too many requests/i.test(details.message));
+}
 
 const REFRESH_COOKIE = 'uddesho_refresh_token';
 const REFRESH_COOKIE_PATH = '/api/auth';
@@ -68,7 +100,8 @@ function getRefreshCookie(cookieHeader = ''): string | null {
   return null;
 }
 
-router.post('/refresh', authLimiter, async (req, res) => {
+// Refresh traffic has its own per-minute API limit, not the login-attempt budget.
+router.post('/refresh', async (req, res) => {
   if (!supabaseAnon) {
     res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Supabase is not configured' } });
     return;
@@ -99,7 +132,7 @@ router.post('/refresh', authLimiter, async (req, res) => {
   }
 });
 
-router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res) => {
+router.post('/signup', signupLimiter, validateBody(signupSchema), async (req, res) => {
   if (!supabaseAnon || !supabaseAdmin) {
     res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Supabase is not configured' } });
     return;
@@ -141,16 +174,27 @@ router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res)
   });
 });
 
-router.post('/login', authLimiter, validateBody(loginSchema), async (req, res) => {
+router.post('/login', loginIpLimiter, loginAccountLimiter, validateBody(loginSchema), async (req, res) => {
   if (!supabaseAnon || !supabaseAdmin) {
     res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Supabase is not configured' } });
     return;
   }
 
   const { email, password } = req.body as z.infer<typeof loginSchema>;
-  const { data, error } = await supabaseAnon.auth.signInWithPassword({ email, password });
+  let data: Awaited<ReturnType<typeof supabaseAnon.auth.signInWithPassword>>['data'];
+  let error: Awaited<ReturnType<typeof supabaseAnon.auth.signInWithPassword>>['error'];
+  try {
+    ({ data, error } = await supabaseAnon.auth.signInWithPassword({ email, password }));
+  } catch {
+    res.status(503).json({ error: { code: 'AUTH_UNAVAILABLE', message: 'Authentication service unavailable' } });
+    return;
+  }
 
   if (error || !data.session || !data.user) {
+    if (error && isProviderRateLimitError(error)) {
+      res.status(429).json({ error: { code: 'AUTH_RATE_LIMITED', message: 'Too many authentication attempts. Try again later.' } });
+      return;
+    }
     res.status(401).json({ error: { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password' } });
     return;
   }

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Eye, EyeOff, LoaderCircle, LockKeyhole, Mail } from 'lucide-react';
 import { useI18n } from '../i18n/useI18n';
 import type { AuthErrorCode, AppRole, LoginResult, SignInValidationError } from '../lib/auth';
@@ -35,14 +35,17 @@ export function SignInForm({
   const [validationError, setValidationError] = useState<SignInValidationError | null>(null);
   const [authError, setAuthError] = useState<AuthErrorCode | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submissionInFlight.current) return;
+    submissionInFlight.current = true;
     setValidationError(null);
     setAuthError(null);
     setSubmitting(true);
     const result = await submitSignIn(email, password, login);
+    submissionInFlight.current = false;
     setSubmitting(false);
     if ('validationError' in result) {
       setValidationError(result.validationError);
